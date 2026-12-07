@@ -1,0 +1,12 @@
+{% macro flag_badges(flags) %}
+{% set meta = {
+  'offline': ('bi-wifi-off', 'danger', 'Alat offline (tidak kirim data lebih dari 2 jam)'),
+  'terlambat': ('bi-clock-history', 'warning', 'Data terlambat (lebih dari 30 menit)'),
+  'lonjakan': ('bi-graph-up-arrow', 'warning', 'Lonjakan nilai mendadak, kemungkinan error sensor'),
+  'nol_terus': ('bi-dash-circle', 'secondary', 'Nilai 0 terus, sensor kemungkinan macet'),
+  'di_luar_rentang': ('bi-exclamation-triangle', 'danger', 'Nilai di luar rentang wajar'),
+  'baterai_lemah': ('bi-battery-half', 'warning', 'Baterai lemah'),
+  'tanpa_data': ('bi-question-circle', 'secondary', 'Belum ada data hari ini')
+} %}
+{% for f in flags %}{% if f in meta %}<i class="bi {{ meta[f][0] }} text-{{ meta[f][1] }} ms-1" title="{{ meta[f][2] }}"></i>{% endif %}{% endfor %}
+{% endmacro %}

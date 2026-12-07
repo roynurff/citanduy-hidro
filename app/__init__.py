@@ -15,6 +15,8 @@ from bs4 import BeautifulSoup
 # from gtts import gTTS
 import pandas as pd
 
+import statistics
+
 import requests
 import datetime
 import json
@@ -37,7 +39,7 @@ limiter = Limiter(
 
 from app.models import FetchLog, User, RDaily, UserQuery, ManualDaily, Pos, OPos, NUM_DAYS
 from app.forms import CurahHujanForm, TmaForm
-from app.utils import request_handler
+from app.utils import request_handler, cek_anomali, cek_baterai
 def get_warning_wlevel(now: Optional[datetime.datetime] = None) -> list:
     '''Mengambil daftar pos dengan level air tinggi
     Syarat output:
@@ -66,12 +68,16 @@ def get_warning_wlevel(now: Optional[datetime.datetime] = None) -> list:
                     for row in raw if row.get('wlevel') is not None]
         if not wlevels:
             continue
+        flags = cek_anomali(wlevels, now, pos.sm)
+        if cek_baterai(raw, r.source):
+            flags.append('baterai_lemah')
+        ref = statistics.median(v for _, v in wlevels[-3:])
         status = 'normal'
-        if wlevels[-1][1] >= pos.sm:
+        if pos.sm is not None and ref >= pos.sm:
             status = 'siaga merah'
-        elif wlevels[-1][1] >= pos.sk:
+        elif pos.sk is not None and ref >= pos.sk:
             status = 'siaga kuning'
-        elif wlevels[-1][1] >= pos.sh:
+        elif ref >= pos.sh:
             status = 'siaga hijau'
         warning_list.append(
             {
@@ -87,7 +93,8 @@ def get_warning_wlevel(now: Optional[datetime.datetime] = None) -> list:
                      },
                 'sampling': wlevels[-1][0], 
                 'wlevel': wlevels,
-                'status': status
+                'status': status,
+                'flags': flags
             })
     return warning_list
 

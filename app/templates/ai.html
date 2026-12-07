@@ -1,183 +1,858 @@
-<!DOCTYPE html>
-<html lang="en">
+<!doctype html>
+<html lang="id">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AI Citanduy</title>
-    <meta name="csrf-token" content="{{ csrf_token() }}">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <script src="https://cdn.jsdelivr.net/npm/dompurify@3.0.4/dist/purify.min.js"></script>
-    <style>
-        .row1 {
-            height: 60vh; /* First row takes 80% of viewport height */
-            overflow-y: auto; /* Makes the content scrollable */
-        }
-        .row2 {
-            height: 20vh; /* Second row takes 20% of viewport height */
-        }
-        .mic-container {
-            position: relative;
-            width: 100px; /* Circle size */
-            height: 100px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            border: 3px solid rgb(49, 44, 44); /* Circle border */
-            border-radius: 50%;
-            cursor: pointer;
-        }
-        .mic-container:hover {
-            background-color: rgba(255, 255, 255, 0.1); /* Subtle hover effect */
-        }
-        .mic-icon {
-            width: 50%; /* Icon size */
-            height: auto; /* Maintain aspect ratio */
-        }
-        /* Ripple Effect */
-        .mic-container:active::after {
-            content: '';
-            position: absolute;
-            width: 200%;
-            height: 200%;
-            top: -50%;
-            left: -50%;
-            background: rgba(255, 255, 255, 0.3);
-            border-radius: 50%;
-            animation: ripple 0.6s ease-out;
-        }
-        @keyframes ripple {
-            from {
-                transform: scale(0);
-                opacity: 0.6;
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Asisten Virtual Sistem Informasi Hidrologi dan Kualitas Air (SIHKA), Balai Besar Wilayah Sungai Citanduy">
+  <meta name="googlebot" content="notranslate">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>AI HKA BBWS Citanduy</title>
+  <link rel="icon" type="image/x-icon" href="/static/img/pupr.ico">
+
+  <!-- Anti-FOUC Dark Mode (Flowbite Standard) -->
+  <script>
+    if (localStorage.getItem('color-theme') === 'dark' || (!('color-theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+      document.documentElement.classList.add('dark');
+    } else {
+      document.documentElement.classList.remove('dark');
+    }
+  </script>
+
+  <!-- Tailwind CSS + Typography Plugin + Flowbite CSS -->
+  <script src="https://cdn.tailwindcss.com?plugins=typography"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#eff6ff',
+              100: '#dbeafe',
+              500: '#3b82f6',
+              600: '#2563eb',
+              700: '#1d4ed8',
             }
-            to {
-                transform: scale(1);
-                opacity: 0;
-            }
+          }
         }
-    </style>
+      }
+    }
+  </script>
+  <link href="https://cdn.jsdelivr.net/npm/flowbite@3.1.2/dist/flowbite.min.css" rel="stylesheet" />
+
+  <!-- Markdown & Sanitizer -->
+  <script src="https://cdn.jsdelivr.net/npm/dompurify@3.0.4/dist/purify.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+
+  {%- if not config['DEBUG'] %}
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id={{ config.GTAG }}"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', '{{ config.GTAG }}');
+  </script>
+  {%- endif %}
+
+  <style>
+    /* Custom scrollbar halus untuk area chat */
+    #chat-container::-webkit-scrollbar { width: 6px; }
+    #chat-container::-webkit-scrollbar-track { background: transparent; }
+    #chat-container::-webkit-scrollbar-thumb { background-color: rgba(156, 163, 175, 0.4); border-radius: 9999px; }
+    
+    .ai-body table {
+        display: block;
+        width: 100%;
+        overflow-x: auto;
+        border-collapse: collapse;
+        margin-top: 0.75rem;
+        margin-bottom: 0.75rem;
+    }
+    .ai-body th {
+        background-color: rgba(161, 161, 170, 0.15);
+        white-space: nowrap;
+        font-weight: 600;
+    }
+    .ai-body td, .ai-body th {
+        padding: 0.5rem 0.75rem;
+        border: 1px solid rgba(161, 161, 170, 0.3);
+    }
+  </style>
 </head>
-<body class="d-flex flex-column m-0">
-    <div class="container-fluid p-0">
-        <!-- Row 1 (Scrollable Content) -->
-        <div class="row row1 bg-light text-dark  align-items-center justify-content-center text-center">
-            <div class="col-sm-6 p-3 align-items-center justify-content-center">
-                <div class="p-2 mx-auto text-end rounded border">
-                    <span id="transcription" class="fst-italic lead">&nbsp;</span>
-                </span>
-                </div>
-                <div class="p-2 mt-4 mx-auto w-sm-50 text-start border rounded">
-                    <div id="response" class="lead"></div>
-                </span>
-                </div>
 
-            </div>
+<body class="h-screen h-dvh flex overflow-hidden bg-gradient-to-br from-white via-gray-100 to-zinc-200/80 text-zinc-950 dark:bg-none dark:bg-zinc-950 dark:text-zinc-100 antialiased">
+
+  <!-- BACKDROP MOBILE SIDEBAR -->
+  <div id="sidebar-backdrop" class="fixed inset-0 bg-black/40 backdrop-blur-xs z-30 hidden lg:hidden"></div>
+
+  <!-- LEFT SIDEBAR (Collapsible) -->
+  <aside id="sidebar" class="fixed lg:static inset-y-0 left-0 z-40 w-72 -translate-x-full lg:translate-x-0 flex flex-col bg-white/95 dark:bg-zinc-900 dark:backdrop-blur-none border-r border-zinc-200/90 dark:border-zinc-800 shadow-[4px_0_24px_-12px_rgba(0,0,0,0.08)] dark:shadow-none transition-all duration-200 shrink-0">
+
+    <!-- Sidebar Top: Brand & Minimize -->
+    <div class="h-16 px-3.5 flex items-center justify-between border-b border-zinc-200/80 dark:border-zinc-800 shrink-0">
+      <div class="sidebar-label flex items-center gap-2.5 overflow-hidden">
+        <div class="w-8 h-8 rounded-lg bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 flex items-center justify-center font-bold text-xs shadow-xs shrink-0">
+          AI
         </div>
-        <!-- Row 2 with Toggle Mic Icons -->
-        <div class="row row2 bg-light d-flex align-items-center justify-content-center text-center">
-            <div id="start-recording" class="mic-container"">
-                <!-- Mic On Icon -->
-                <svg id="mic-on" xmlns="http://www.w3.org/2000/svg" fill="currentColor" class="mic-icon bi bi-mic d-none" viewBox="0 0 16 16">
-                    <path d="M3.5 6.5A.5.5 0 0 1 4 7v1a4 4 0 0 0 8 0V7a.5.5 0 0 1 1 0v1a5 5 0 0 1-4.5 4.975V15h3a.5.5 0 0 1 0 1h-7a.5.5 0 0 1 0-1h3v-2.025A5 5 0 0 1 3 8V7a.5.5 0 0 1 .5-.5"/>
-                    <path d="M10 8a2 2 0 1 1-4 0V3a2 2 0 1 1 4 0zM8 0a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V3a3 3 0 0 0-3-3"/>
-                </svg>
-                <!-- Mic Off Icon (Initially Hidden) -->
-                <svg id="mic-off" xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="mic-icon bi bi-mic-mute" viewBox="0 0 16 16">
-                    <path d="M13 8c0 .564-.094 1.107-.266 1.613l-.814-.814A4 4 0 0 0 12 8V7a.5.5 0 0 1 1 0zm-5 4c.818 0 1.578-.245 2.212-.667l.718.719a5 5 0 0 1-2.43.923V15h3a.5.5 0 0 1 0 1h-7a.5.5 0 0 1 0-1h3v-2.025A5 5 0 0 1 3 8V7a.5.5 0 0 1 1 0v1a4 4 0 0 0 4 4m3-9v4.879l-1-1V3a2 2 0 0 0-3.997-.118l-.845-.845A3.001 3.001 0 0 1 11 3"/>
-                    <path d="m9.486 10.607-.748-.748A2 2 0 0 1 6 8v-.878l-1-1V8a3 3 0 0 0 4.486 2.607m-7.84-9.253 12 12 .708-.708-12-12z"/>
-                </svg>
+        <div class="truncate">
+          <h1 class="text-sm font-bold tracking-tight text-zinc-950 dark:text-white leading-none">AI HKA Citanduy</h1>
+          <span class="text-[10px] font-medium text-zinc-500 dark:text-zinc-400">SIHKA BBWS Citanduy</span>
+        </div>
+      </div>
+
+      <button id="btn-toggle-sidebar" type="button" title="Minimize / Perluas Sidebar" class="p-2 rounded-lg text-zinc-600 hover:text-zinc-950 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:text-white dark:hover:bg-zinc-800 transition shrink-0">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h10M4 18h16"/>
+        </svg>
+      </button>
+    </div>
+
+    <!-- New Chat & Search -->
+    <div class="p-3 space-y-2.5 shrink-0">
+      <button id="btn-reset" type="button" title="Pertanyaan Baru" class="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-zinc-900 hover:bg-black text-white dark:bg-zinc-100 dark:hover:bg-white dark:text-zinc-950 text-xs font-semibold shadow-xs transition">
+        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+        </svg>
+        <span class="sidebar-label truncate">Pertanyaan Baru</span>
+      </button>
+
+      <!-- Search Box (Full Mode) -->
+      <div class="sidebar-label relative">
+        <svg class="w-4 h-4 text-zinc-400 absolute left-3 top-3/4 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/>
+        </svg>
+        <input id="sidebar-search" type="text" placeholder="Cari riwayat..." class="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50/80 dark:bg-zinc-800/80 text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 focus:border-zinc-900 focus:ring-zinc-900 dark:focus:border-zinc-400 dark:focus:ring-zinc-400">
+      </div>
+
+      <!-- Search Icon Only (Minimized Mode) -->
+      <button id="btn-expand-search" type="button" title="Cari Riwayat" class="sidebar-mini-only hidden w-full p-2.5 rounded-xl text-zinc-600 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-800 flex items-center justify-center">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/>
+        </svg>
+      </button>
+    </div>
+
+    <!-- Scrollable History Only -->
+    <div class="sidebar-label flex-1 overflow-y-auto px-3 pb-3">
+      <div class="px-1.5 mb-2 flex items-center justify-between">
+        <span class="text-[11px] font-bold tracking-wider text-zinc-400 dark:text-zinc-500">Riwayat</span>
+        <button id="btn-clear-history" type="button" class="text-[10px] text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200 transition">Hapus semua</button>
+      </div>
+      <div id="history-list" class="space-y-1"></div>
+    </div>
+
+    <!-- Sidebar Bottom: Icon-Only Theme Toggle -->
+    <div class="p-3 border-t border-zinc-200/80 dark:border-zinc-800 shrink-0 mt-auto flex items-center justify-start">
+      <button id="theme-toggle" type="button" title="Ganti Tema Terang / Gelap" aria-label="Ganti Tema" class="w-10 h-10 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 hover:bg-zinc-100 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-800 dark:text-zinc-200 flex items-center justify-center shadow-xs transition">
+        <svg id="theme-toggle-dark-icon" class="hidden w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+          <path d="M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z"></path>
+        </svg>
+        <svg id="theme-toggle-light-icon" class="hidden w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+          <path d="M10 2a1 1 0 011 1v1a1 1 0 11-2 0V3a1 1 0 011-1zm4 8a4 4 0 11-8 0 4 4 0 018 0zm-.464 4.95l.707.707a1 1 0 001.414-1.414l-.707-.707a1 1 0 00-1.414 1.414zm2.12-10.607a1 1 0 010 1.414l-.706.707a1 1 0 11-1.414-1.414l.707-.707a1 1 0 011.414 0zM17 11a1 1 0 100-2h-1a1 1 0 100 2h1zm-7 4a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1zM5.05 6.464A1 1 0 106.465 5.05l-.708-.707a1 1 0 00-1.414 1.414l.707.707zm1.414 8.486l-.707.707a1 1 0 01-1.414-1.414l.707-.707a1 1 0 011.414 1.414zM4 11a1 1 0 100-2H3a1 1 0 000 2h1z" fill-rule="evenodd" clip-rule="evenodd"></path>
+        </svg>
+      </button>
+    </div>
+  </aside>
+
+  <!-- RIGHT MAIN WORKSPACE (Full Width) -->
+  <div class="flex-1 flex flex-col min-w-0 h-full">
+
+    <!-- Minimal Top Header -->
+    <header class="h-16 px-4 sm:px-8 flex items-center justify-between border-b border-zinc-200/80 dark:border-zinc-800 bg-white/70 dark:bg-zinc-900/70 backdrop-blur-md shrink-0 z-10">
+      <div class="flex items-center gap-3">
+        <!-- Mobile Sidebar Trigger -->
+        <button id="btn-mobile-sidebar" type="button" class="lg:hidden p-2 -ml-2 rounded-lg text-zinc-700 hover:bg-zinc-200/70 dark:text-zinc-300 dark:hover:bg-zinc-800">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
+          </svg>
+        </button>
+        <span class="text-sm font-semibold text-zinc-900 dark:text-zinc-100">Tanyakan Seputar Data Hidrologi dan Kualitas Air</span>
+      </div>
+
+      <!-- Fixed Flowbite Toggle: Bacakan Jawaban (No Overlap) -->
+      <label class="inline-flex items-center gap-2.5 cursor-pointer select-none">
+        <input type="checkbox" id="suaraCheckbox" class="sr-only peer">
+        <div class="relative shrink-0 w-9 h-5 bg-zinc-300 dark:bg-zinc-700 rounded-full transition-colors peer-checked:bg-zinc-900 dark:peer-checked:bg-zinc-100 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:w-4 after:h-4 after:rounded-full after:bg-white dark:after:bg-zinc-900 after:shadow-xs after:transition-transform peer-checked:after:translate-x-4"></div>
+        <span class="text-xs font-medium text-zinc-700 dark:text-zinc-300">Bacakan jawaban</span>
+      </label>
+    </header>
+
+    <!-- Scrollable Chat Stream (Wide Left-to-Right) -->
+    <main id="chat-container" class="flex-1 overflow-y-auto px-4 sm:px-8 lg:px-12 py-6">
+      <div class="w-full space-y-6">
+
+        <section id="empty-state" class="py-10 sm:py-16 max-w-5xl mx-auto text-center space-y-6">
+          <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 shadow-md text-zinc-900 dark:text-white">
+            <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/>
+            </svg>
+          </div>
+          <div class="space-y-2 max-w-xl mx-auto">
+            <h2 class="text-2xl font-bold tracking-tight text-zinc-950 dark:text-white">Ada yang bisa dibantu?</h2>
+            <p class="text-sm text-zinc-600 dark:text-zinc-400">
+              Ketik pertanyaan, tekan mikrofon untuk bicara langsung, atau pilih salah satu topik yang sering ditanyakan di bawah ini.
+            </p>
+          </div>
+
+          <!-- 4 Kolom Sering Ditanyakan -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-left pt-2">
+            <button type="button" class="quick-prompt p-4 rounded-2xl border border-zinc-200/90 dark:border-zinc-700 bg-white/90 dark:bg-zinc-800/90 hover:border-zinc-400 dark:hover:border-zinc-400 shadow-xs hover:shadow-md transition group flex flex-col justify-between">
+              <span class="block text-[12px] font-bold tracking-wide text-zinc-400 dark:text-zinc-500 group-hover:text-zinc-900 dark:group-hover:text-zinc-200 mb-1.5">Monitoring TMA</span>
+              <span class="prompt-text block text-xs font-medium leading-relaxed text-zinc-800 dark:text-zinc-200">Bagaimana status pos duga air yang berstatus siaga hari ini?</span>
+            </button>
+
+            <button type="button" class="quick-prompt p-4 rounded-2xl border border-zinc-200/90 dark:border-zinc-700 bg-white/90 dark:bg-zinc-800/90 hover:border-zinc-400 dark:hover:border-zinc-400 shadow-xs hover:shadow-md transition group flex flex-col justify-between">
+              <span class="block text-[12px] font-bold tracking-wider text-zinc-400 dark:text-zinc-500 group-hover:text-zinc-900 dark:group-hover:text-zinc-200 mb-1.5">Curah Hujan</span>
+              <span class="prompt-text block text-xs font-medium leading-relaxed text-zinc-800 dark:text-zinc-200">Pos hujan mana saja yang mencatat hujan lebat terkini?</span>
+            </button>
+
+
+            <button type="button" class="quick-prompt p-4 rounded-2xl border border-zinc-200/90 dark:border-zinc-700 bg-white/90 dark:bg-zinc-800/90 hover:border-zinc-400 dark:hover:border-zinc-400 shadow-xs hover:shadow-md transition group flex flex-col justify-between">
+              <span class="block text-[12px] font-bold tracking-wider text-zinc-400 dark:text-zinc-500 group-hover:text-zinc-900 dark:group-hover:text-zinc-200 mb-1.5">Debit Bendung</span>
+              <span class="prompt-text block text-xs font-medium leading-relaxed text-zinc-800 dark:text-zinc-200">Berapa laporan TMA dan debit terbaru di Bendung Manganti?</span>
+            </button>
+
+            <button type="button" class="quick-prompt p-4 rounded-2xl border border-zinc-200/90 dark:border-zinc-700 bg-white/90 dark:bg-zinc-800/90 hover:border-zinc-400 dark:hover:border-zinc-400 shadow-xs hover:shadow-md transition group flex flex-col justify-between">
+              <span class="block text-[12px] font-bold tracking-wider text-zinc-400 dark:text-zinc-500 group-hover:text-zinc-900 dark:group-hover:text-zinc-200 mb-1.5">Info Layanan</span>
+              <span class="prompt-text block text-xs font-medium leading-relaxed text-zinc-800 dark:text-zinc-200">Apa saja data yang tersedia di portal SIHKA BBWS Citanduy?</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Dynamic Chat Bubbles -->
+        <div id="messages-list" class="w-full space-y-5"></div>
+      </div>
+    </main>
+
+    <!-- Sticky Bottom Composer (Wide) -->
+    <footer class="shrink-0 px-4 sm:px-8 lg:px-12 py-3.5 bg-white/80 dark:bg-zinc-900/80 backdrop-blur-md border-t border-zinc-200/80 dark:border-zinc-800">
+      <div class="w-full">
+        <!-- Voice Status Banner -->
+        <div id="voice-status" class="hidden mb-2 px-3 py-1.5 rounded-lg text-xs font-medium flex items-center justify-between bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900 shadow-xs">
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-red-500 animate-ping"></span>
+            <span id="voice-status-text">Mendengarkan... Kata akan otomatis terketik di bawah</span>
+          </div>
+          <button type="button" id="cancel-recording" class="underline hover:no-underline">Batal</button>
+        </div>
+
+        <form id="form-teks" class="flex items-end gap-2.5">
+          <div class="relative flex-1">
+            <textarea
+              id="tanya"
+              rows="1"
+              maxlength="500"
+              placeholder="Ketik pertanyaan atau tekan mikrofon untuk bicara..."
+              autocomplete="off"
+              class="block w-full resize-none rounded-2xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-4 py-3 pr-14 text-sm text-zinc-950 dark:text-white placeholder-zinc-400 shadow-xs focus:border-zinc-900 focus:ring-zinc-900 dark:focus:border-zinc-300 dark:focus:ring-zinc-300 max-h-32"
+            ></textarea>
+            <span id="char-count" class="absolute bottom-2.5 right-3.5 text-[10px] text-zinc-400 select-none">0/500</span>
+          </div>
+
+          <!-- Mic Button -->
+          <button type="button" id="start-recording" aria-label="Input Suara" class="shrink-0 w-11 h-11 rounded-2xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-700 shadow-xs flex items-center justify-center transition">
+            <svg id="mic-off" class="w-5 h-5" fill="currentColor" viewBox="0 0 16 16">
+              <path d="M3.5 6.5A.5.5 0 0 1 4 7v1a4 4 0 0 0 8 0V7a.5.5 0 0 1 1 0v1a5 5 0 0 1-4.5 4.975V15h3a.5.5 0 0 1 0 1h-7a.5.5 0 0 1 0-1h3v-2.025A5 5 0 0 1 3 8V7a.5.5 0 0 1 .5-.5"/>
+              <path d="M10 8a2 2 0 1 1-4 0V3a2 2 0 1 1 4 0zM8 0a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V3a3 3 0 0 0-3-3"/>
+            </svg>
+            <svg id="mic-on" class="w-5 h-5 hidden" fill="currentColor" viewBox="0 0 16 16">
+              <path d="M5 3a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0z"/>
+              <path d="M3.5 6.5A.5.5 0 0 1 4 7v1a4 4 0 0 0 8 0V7a.5.5 0 0 1 1 0v1a5 5 0 0 1-4.5 4.975V15h3a.5.5 0 0 1 0 1h-7a.5.5 0 0 1 0-1h3v-2.025A5 5 0 0 1 3 8V7a.5.5 0 0 1 .5-.5"/>
+            </svg>
+          </button>
+
+          <!-- Submit Button (Monochrome Hitam) -->
+          <button type="submit" id="btn-kirim" class="shrink-0 h-11 px-5 rounded-2xl bg-zinc-900 hover:bg-black text-white dark:bg-zinc-100 dark:hover:bg-white dark:text-zinc-950 font-semibold text-sm flex items-center justify-center gap-1.5 shadow-sm transition disabled:opacity-50">
+            <svg class="w-4 h-4 rotate-45" fill="currentColor" viewBox="0 0 20 20">
+              <path d="M10.894 2.553a1 1 0 00-1.788 0l-7 14a1 1 0 001.169 1.409l5-1.429A1 1 0 009 15.571V11a1 1 0 112 0v4.571a1 1 0 00.725.962l5 1.428a1 1 0 001.17-1.408l-7-14z"/>
+            </svg>
+          </button>
+        </form>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Flowbite JS -->
+  <script src="https://cdn.jsdelivr.net/npm/flowbite@3.1.2/dist/flowbite.min.js"></script>
+
+  <script>
+    // ==========================================
+    // 1. DARK MODE TOGGLE
+    // ==========================================
+    const themeToggleDarkIcon = document.getElementById('theme-toggle-dark-icon');
+    const themeToggleLightIcon = document.getElementById('theme-toggle-light-icon');
+    const themeToggleBtn = document.getElementById('theme-toggle');
+
+    function syncThemeUI() {
+      const isDark = document.documentElement.classList.contains('dark');
+      themeToggleLightIcon.classList.toggle('hidden', !isDark);
+      themeToggleDarkIcon.classList.toggle('hidden', isDark);
+    }
+
+    syncThemeUI();
+
+    themeToggleBtn.addEventListener('click', () => {
+      const isDark = document.documentElement.classList.toggle('dark');
+      localStorage.setItem('color-theme', isDark ? 'dark' : 'light');
+      syncThemeUI();
+    });
+
+    // ==========================================
+    // 2. CORE ELEMENTS & STATE
+    // ==========================================
+    const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+    const chatContainer = document.getElementById('chat-container');
+    const emptyState = document.getElementById('empty-state');
+    const messagesList = document.getElementById('messages-list');
+    const formTeks = document.getElementById('form-teks');
+    const inputTanya = document.getElementById('tanya');
+    const charCount = document.getElementById('char-count');
+    const btnKirim = document.getElementById('btn-kirim');
+    const btnReset = document.getElementById('btn-reset');
+    const suaraCheckbox = document.getElementById('suaraCheckbox');
+
+    let sedangMemproses = false;
+    let chatSession = [];
+
+    // ==========================================
+    // 3. TEXT-TO-SPEECH (TTS)
+    // ==========================================
+    let tombolAktifSuara = null;
+
+    function resetTombolSuara() {
+      if (tombolAktifSuara) {
+        tombolAktifSuara.querySelector('span').textContent = 'Bacakan';
+        tombolAktifSuara = null;
+      }
+    }
+
+    function pilihVoiceIndonesia() {
+      const voices = speechSynthesis.getVoices();
+      return (
+        voices.find(v => v.lang === 'id-ID') ||
+        voices.find(v => v.lang.toLowerCase().startsWith('id')) ||
+        null // fallback ke voice default browser jika id-ID tidak terpasang
+      );
+    }
+
+    // Trigger load voices di Chrome
+    if ('speechSynthesis' in window) {
+      speechSynthesis.getVoices();
+      speechSynthesis.onvoiceschanged = () => speechSynthesis.getVoices();
+    }
+
+    function bacakan(teks, paksa = false, btnEl = null) {
+      if ((!suaraCheckbox.checked && !paksa) || !('speechSynthesis' in window)) return;
+
+      // Jika tombol yang sama diklik saat sedang bicara -> hentikan
+      if (speechSynthesis.speaking && btnEl && tombolAktifSuara === btnEl) {
+        speechSynthesis.cancel();
+        resetTombolSuara();
+        return;
+      }
+
+      speechSynthesis.cancel();
+      resetTombolSuara();
+
+      const bersih = teks.replace(/[#*_`>-]/g, ' ').replace(/\s+/g, ' ').trim();
+      if (!bersih) return;
+
+      // Pecah per kalimat agar tidak terkena limit 200 karakter di Chrome
+      const potongan = bersih.match(/[^.!?]+[.!?]*|.{1,180}/g) || [bersih];
+      const voiceId = pilihVoiceIndonesia();
+
+      if (btnEl) {
+        tombolAktifSuara = btnEl;
+        btnEl.querySelector('span').textContent = 'Berhenti';
+      }
+
+      // Jeda 60ms mencegah bug cancel() menelan speak() di Chromium
+      setTimeout(() => {
+        potongan.forEach((kalimat, idx) => {
+          const u = new SpeechSynthesisUtterance(kalimat.trim());
+          if (voiceId) {
+            u.voice = voiceId;
+            u.lang = voiceId.lang;
+          }
+          u.rate = 1.0;
+          if (idx === potongan.length - 1) {
+            u.onend = resetTombolSuara;
+            u.onerror = (e) => {
+              console.warn('TTS error:', e.error);
+              resetTombolSuara();
+            };
+          }
+          speechSynthesis.speak(u);
+        });
+      }, 60);
+    }
+
+    // ==========================================
+    // 4. CHAT BUBBLE BUILDERS (Monochrome)
+    // ==========================================
+    function waktuSekarang() {
+      return new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function scrollToBottom() {
+      chatContainer.scrollTo({ top: chatContainer.scrollHeight, behavior: 'smooth' });
+    }
+
+    function appendUserBubble(text) {
+      emptyState.classList.add('hidden');
+      const wrapper = document.createElement('div');
+      wrapper.className = 'flex justify-end';
+
+      const bubble = document.createElement('div');
+      bubble.className = 'max-w-[85%] sm:max-w-[75%] rounded-2xl rounded-tr-xs bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950 px-4 py-3 shadow-md';
+
+      const p = document.createElement('p');
+      p.className = 'text-sm whitespace-pre-wrap break-words leading-relaxed';
+      p.textContent = text;
+
+      const time = document.createElement('span');
+      time.className = 'block text-[10px] text-zinc-400 dark:text-zinc-500 text-right mt-1';
+      time.textContent = waktuSekarang();
+
+      bubble.appendChild(p);
+      bubble.appendChild(time);
+      wrapper.appendChild(bubble);
+      messagesList.appendChild(wrapper);
+      scrollToBottom();
+    }
+
+    function appendAiBubbleLoading() {
+      const wrapper = document.createElement('div');
+      wrapper.className = 'flex items-start gap-3';
+
+      wrapper.innerHTML = `
+        <div class="shrink-0 w-8 h-8 rounded-full bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950 flex items-center justify-center text-xs font-bold shadow-xs mt-0.5">
+          AI
+        </div>
+        <div class="flex-1 min-w-0 max-w-[90%] sm:max-w-[85%] rounded-2xl rounded-tl-xs bg-white/95 dark:bg-zinc-800 border border-zinc-200/90 dark:border-zinc-700 px-4 py-3.5 shadow-sm">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-xs font-semibold text-zinc-950 dark:text-white">AI HKA Citanduy</span>
+            <span class="ai-time text-[10px] text-zinc-400">${waktuSekarang()}</span>
+          </div>
+          <div class="ai-body prose prose-sm dark:prose-invert max-w-none text-zinc-900 dark:text-zinc-100 leading-relaxed">
+            <div class="inline-flex items-center gap-2 text-sm text-zinc-500 dark:text-zinc-400">
+              <svg aria-hidden="true" class="w-4 h-4 text-zinc-200 animate-spin dark:text-zinc-600 fill-zinc-900 dark:fill-zinc-100" viewBox="0 0 100 101" fill="none">
+                <path d="M100 50.5908C100 78.2051 77.6142 100.591 50 100.591C22.3858 100.591 0 78.2051 0 50.5908C0 22.9766 22.3858 0.59082 50 0.59082C77.6142 0.59082 100 22.9766 100 50.5908ZM9.08144 50.5908C9.08144 73.1895 27.4013 91.5094 50 91.5094C72.5987 91.5094 90.9186 73.1895 90.9186 50.5908C90.9186 27.9921 72.5987 9.67226 50 9.67226C27.4013 9.67226 9.08144 27.9921 9.08144 50.5908Z" fill="currentColor"/>
+                <path d="M93.9676 39.0409C96.393 38.4038 97.8624 35.9116 97.0079 33.5539C95.2932 28.8227 92.871 24.3692 89.8167 20.348C85.8452 15.1192 80.8826 10.7238 75.2124 7.41289C69.5422 4.10194 63.2754 1.94025 56.7698 1.05124C51.7666 0.367541 46.6976 0.446843 41.7345 1.27873C39.2613 1.69328 37.813 4.19778 38.4501 6.62326C39.0873 9.04874 41.5694 10.4717 44.0505 10.1071C47.8511 9.54855 51.7191 9.52689 55.5402 10.0491C60.8642 10.7766 65.9928 12.5457 70.6331 15.2552C75.2735 17.9648 79.3347 21.5619 82.5849 25.841C84.9175 28.9121 86.7997 32.2913 88.1811 35.8758C89.083 38.2158 91.5421 39.6781 93.9676 39.0409Z" fill="currentFill"/>
+              </svg>
+              <span>Memproses data hidrologi...</span>
             </div>
-            <label class="mt-2">
-                <input type="checkbox" id="autoplayCheckbox"> Bunyikan Suara
-            </label>
-            <audio id="audioPlayer" src="/static/audio/output.mp3"></audio>
-    </div>
-    </div>
-    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
-    <script>
-        const startRecording = document.getElementById("start-recording");
-        const transcription = document.getElementById("transcription");
-        const response_l = document.getElementById("response");
-        const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
-        const autoplayCheckbox = document.getElementById('autoplayCheckbox');
-        const audioPlayer = document.getElementById('audioPlayer');
+          </div>
+          <div class="ai-actions hidden mt-3 pt-2 border-t border-zinc-100 dark:border-zinc-700/80 flex items-center gap-3 text-xs text-zinc-500 dark:text-zinc-400">
+            <button type="button" class="btn-copy inline-flex items-center gap-1 hover:text-zinc-950 dark:hover:text-white transition">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+              </svg>
+              <span>Salin</span>
+            </button>
+            <button type="button" class="btn-speak inline-flex items-center gap-1 hover:text-zinc-950 dark:hover:text-white transition">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/>
+              </svg>
+              <span>Bacakan</span>
+            </button>
+          </div>
+        </div>
+      `;
 
-        document.addEventListener('DOMContentLoaded', () => {
-            const savedPreference = localStorage.getItem('autoplayEnabled');
-            if (savedPreference === 'true') {
-                autoplayCheckbox.checked = true;
-                audioPlayer.play().catch(error => {
-                    console.log("Autoplay blocked:", error);
-                });
-            }
+      messagesList.appendChild(wrapper);
+      scrollToBottom();
+      return wrapper;
+    }
+
+    function bindAiActions(card, plainText) {
+      const aiActions = card.querySelector('.ai-actions');
+      aiActions.classList.remove('hidden');
+
+      const btnCopy = aiActions.querySelector('.btn-copy');
+      const btnSpeak = aiActions.querySelector('.btn-speak');
+
+      btnCopy.addEventListener('click', async () => {
+        await navigator.clipboard.writeText(plainText);
+        const label = btnCopy.querySelector('span');
+        label.textContent = 'Tersalin!';
+        setTimeout(() => { label.textContent = 'Salin'; }, 1800);
+      });
+
+      btnSpeak.addEventListener('click', () => bacakan(plainText, true, btnSpeak));
+    }
+
+    // ==========================================
+    // 5. SEND QUESTION TO /ai/chat
+    // ==========================================
+    async function kirimPertanyaan(text) {
+      if (sedangMemproses) return;
+      sedangMemproses = true;
+      btnKirim.disabled = true;
+
+      if ('speechSynthesis' in window) speechSynthesis.cancel();
+
+      appendUserBubble(text);
+      const aiCard = appendAiBubbleLoading();
+      const aiBody = aiCard.querySelector('.ai-body');
+      const aiActions = aiCard.querySelector('.ai-actions');
+
+      try {
+        const r = await fetch('/ai/chat', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': csrfToken
+          },
+          body: JSON.stringify({ pertanyaan: text, history: chatSession.slice(-6) })
         });
-        autoplayCheckbox.addEventListener('change', () => {
-            const autoplayEnabled = autoplayCheckbox.checked;
-            localStorage.setItem('autoplayEnabled', autoplayEnabled);
 
-            if (autoplayEnabled) {
-                audioPlayer.play().catch(error => {
-                    console.log("Autoplay blocked:", error);
-                });
-            } else {
-                audioPlayer.pause();
-            }
+        let data = {};
+        try { data = await r.json(); } catch (e) {}
+
+        const teks = r.ok
+          ? data.jawaban
+          : (data.error || (
+              r.status === 400 ? 'Token sesi kedaluwarsa. Silakan refresh halaman (F5) lalu coba lagi.' :
+              r.status === 429 ? 'Terlalu banyak pertanyaan, coba lagi sebentar.' :
+              `Terjadi kesalahan pada server (${r.status}).`
+            ));
+
+        aiBody.innerHTML = DOMPurify.sanitize(marked.parse(teks || 'Tidak ada jawaban.'));
+        if (r.ok && teks) saveHistoryItem(text, teks);
+        chatSession.push({ role: 'user', content: text });
+        chatSession.push({ role: 'assistant', content: teks });
+        aiActions.classList.remove('hidden');
+
+        // Wire Copy & Speak buttons for this specific message
+        const plainText = aiBody.innerText.trim();
+        const btnCopy = aiActions.querySelector('.btn-copy');
+        const btnSpeak = aiActions.querySelector('.btn-speak');
+
+        btnCopy.addEventListener('click', async () => {
+          await navigator.clipboard.writeText(plainText);
+          const label = btnCopy.querySelector('span');
+          label.textContent = 'Tersalin!';
+          setTimeout(() => { label.textContent = 'Salin'; }, 1800);
         });
-        // Check browser support
-        if ('SpeechRecognition' in window || 'webkitSpeechRecognition' in window) {
-            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-            const recognition = new SpeechRecognition();
-            recognition.lang = 'id-ID'; // Set language
 
-            // Start recording on button click
-            startRecording.onclick = () => {
-                startRecording.classList.add('text-success');
-                toggleMic();
-                transcription.innerText = "Mendengarkan...";
-                response_l.innerText = ``;
-                recognition.start();
-            };
+        btnSpeak.addEventListener('click', () => bacakan(plainText, true));
 
-            // Process recognized text
-            recognition.onresult = (event) => {
-                const text = event.results[0][0].transcript;
-                startRecording.classList.remove('text-success');
-                transcription.innerText = `${text}`;
-                //const sanitizedHTML = DOMPurify.sanitize(marked.parse('_memproses..._'));
-                //response_l.innerHTML = sanitizedHTML;
-                
-                // Send text to the backend
-                fetch("/ai", {
-                    method: "POST",
-                    headers: { 
-                        "Content-Type": "application/json",
-                        "X-CSRFToken": csrfToken
-                     },
-                    body: JSON.stringify({ text: text })
-                })
-                .then(response => response.json())
-                .then(data => {
-                    toggleMic();
-                    response_l.innerText = ``;
-                    const sanitizedHTML = DOMPurify.sanitize(marked.parse(data.result.msg));
-                    response_l.innerHTML += sanitizedHTML;
-                });
-            };
+        // Auto-read if toggle is enabled
+        if (r.ok) bacakan(plainText, false);
 
-            recognition.onerror = (event) => {
-                startRecording.classList.remove('text-success');
-                transcription.innerText = "Error: " + event.error;
-            };
-        } else {
-            transcription.innerText = "Your browser does not support voice input.";
+      } catch (err) {
+        aiBody.innerHTML = '<p class="text-red-600 dark:text-red-400">Tidak bisa terhubung ke server.</p>';
+      } finally {
+        sedangMemproses = false;
+        btnKirim.disabled = false;
+        scrollToBottom();
+      }
+    }
+
+    // ==========================================
+    // 6. INPUT HANDLERS, QUICK PROMPTS & RESET
+    // ==========================================
+    function autoResizeTextarea() {
+      inputTanya.style.height = 'auto';
+      inputTanya.style.height = Math.min(inputTanya.scrollHeight, 128) + 'px';
+      charCount.textContent = `${inputTanya.value.length}/500`;
+    }
+
+    inputTanya.addEventListener('input', autoResizeTextarea);
+
+    // Enter kirim, Shift+Enter baris baru
+    inputTanya.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        formTeks.dispatchEvent(new Event('submit'));
+      }
+    });
+
+    formTeks.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const teks = inputTanya.value.trim();
+      if (!teks || sedangMemproses) return;
+      inputTanya.value = '';
+      autoResizeTextarea();
+      kirimPertanyaan(teks);
+    });
+
+    // Quick prompt cards
+    document.querySelectorAll('.quick-prompt').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const promptText = btn.querySelector('span:last-child').textContent.trim();
+        kirimPertanyaan(promptText);
+      });
+    });
+
+    // Reset conversation
+    btnReset.addEventListener('click', () => {
+      if ('speechSynthesis' in window) speechSynthesis.cancel();
+      messagesList.innerHTML = '';
+      emptyState.classList.remove('hidden');
+    });
+
+    // ==========================================
+    // 7. SPEECH RECOGNITION (STT id-ID)
+    // ==========================================
+    const startRecording = document.getElementById('start-recording');
+    const cancelRecording = document.getElementById('cancel-recording');
+    const voiceStatus = document.getElementById('voice-status');
+    const voiceStatusText = document.getElementById('voice-status-text');
+    const micOn = document.getElementById('mic-on');
+    const micOff = document.getElementById('mic-off');
+    let mendengar = false;
+
+    function setMicUI(active) {
+      mendengar = active;
+      if (active) {
+        startRecording.classList.remove('bg-gray-50', 'dark:bg-gray-700', 'text-gray-600', 'dark:text-gray-300', 'border-gray-300', 'dark:border-gray-600');
+        startRecording.classList.add('bg-red-600', 'text-white', 'border-red-600', 'animate-pulse');
+        micOff.classList.add('hidden');
+        micOn.classList.remove('hidden');
+        voiceStatus.classList.remove('hidden');
+        voiceStatusText.textContent = 'Mendengarkan... Silakan berbicara';
+      } else {
+        startRecording.classList.add('bg-gray-50', 'dark:bg-gray-700', 'text-gray-600', 'dark:text-gray-300', 'border-gray-300', 'dark:border-gray-600');
+        startRecording.classList.remove('bg-red-600', 'text-white', 'border-red-600', 'animate-pulse');
+        micOn.classList.add('hidden');
+        micOff.classList.remove('hidden');
+      }
+    }
+
+    if ('SpeechRecognition' in window || 'webkitSpeechRecognition' in window) {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      const recognition = new SpeechRecognition();
+      recognition.lang = 'id-ID';
+
+      startRecording.onclick = () => {
+        if ('speechSynthesis' in window) speechSynthesis.cancel();
+        if (mendengar) {
+          recognition.stop();
+          return;
         }
-        // Toggle mic visibility
-        function toggleMic() {
-            const micOn = document.getElementById('mic-on');
-            const micOff = document.getElementById('mic-off');
-            micOn.classList.toggle('d-none');
-            micOff.classList.toggle('d-none');
+        try { recognition.start(); } catch (e) {}
+      };
+
+      cancelRecording.onclick = () => {
+        recognition.abort();
+        setMicUI(false);
+        voiceStatus.classList.add('hidden');
+      };
+
+      recognition.onstart = () => setMicUI(true);
+
+      recognition.onend = () => {
+        setMicUI(false);
+        if (voiceStatusText.textContent.startsWith('Mendengarkan')) {
+          voiceStatus.classList.add('hidden');
         }
-    </script>
+      };
+
+      recognition.onresult = (event) => {
+        voiceStatus.classList.add('hidden');
+        const hasil = event.results[0][0].transcript;
+        if (hasil) kirimPertanyaan(hasil);
+      };
+
+      recognition.onerror = (event) => {
+        setMicUI(false);
+        voiceStatus.classList.remove('hidden');
+        voiceStatusText.textContent = event.error === 'not-allowed'
+          ? 'Izin mikrofon ditolak browser.'
+          : `Input suara gagal (${event.error}). Gunakan kotak ketik.`;
+      };
+    } else {
+      startRecording.disabled = true;
+      startRecording.classList.add('opacity-40', 'cursor-not-allowed');
+      document.getElementById('tooltip-mic').textContent = 'Browser tidak mendukung input suara';
+    }
+
+    // ==========================================
+    // A. SIDEBAR COLLAPSE (DESKTOP) & DRAWER (MOBILE)
+    // ==========================================
+    const sidebar = document.getElementById('sidebar');
+    const sidebarBackdrop = document.getElementById('sidebar-backdrop');
+    const btnToggleSidebar = document.getElementById('btn-toggle-sidebar');
+    const btnMobileSidebar = document.getElementById('btn-mobile-sidebar');
+    const btnExpandSearch = document.getElementById('btn-expand-search');
+    const sidebarSearch = document.getElementById('sidebar-search');
+    let sidebarMinimized = false;
+
+    function setSidebarMinimized(minimize) {
+      sidebarMinimized = minimize;
+      sidebar.classList.toggle('w-72', !minimize);
+      sidebar.classList.toggle('w-16', minimize);
+      document.querySelectorAll('.sidebar-label').forEach(el => el.classList.toggle('hidden', minimize));
+      document.querySelectorAll('.sidebar-mini-only').forEach(el => el.classList.toggle('hidden', !minimize));
+    }
+
+    btnToggleSidebar.addEventListener('click', () => {
+      if (window.innerWidth < 1024) {
+        sidebar.classList.add('-translate-x-full');
+        sidebarBackdrop.classList.add('hidden');
+      } else {
+        setSidebarMinimized(!sidebarMinimized);
+      }
+    });
+
+    btnExpandSearch.addEventListener('click', () => {
+      setSidebarMinimized(false);
+      setTimeout(() => sidebarSearch.focus(), 150);
+    });
+
+    btnMobileSidebar.addEventListener('click', () => {
+      sidebar.classList.remove('-translate-x-full');
+      sidebarBackdrop.classList.remove('hidden');
+    });
+
+    sidebarBackdrop.addEventListener('click', () => {
+      sidebar.classList.add('-translate-x-full');
+      sidebarBackdrop.classList.add('hidden');
+    });
+
+    // ==========================================
+    // B. RIWAYAT PERTANYAAN (SIDEBAR) & 4 KARTU TENGAH
+    // ==========================================
+    const HISTORY_KEY = 'ai_citanduy_history_v1';
+    const historyListEl = document.getElementById('history-list');
+
+    function getHistory() {
+      try { return JSON.parse(localStorage.getItem(HISTORY_KEY)) || []; }
+      catch { return []; }
+    }
+
+    function saveHistoryItem(question, answerMarkdown) {
+      let list = getHistory();
+      list = list.filter(item => item.q.toLowerCase() !== question.toLowerCase());
+      list.unshift({ q: question, a: answerMarkdown, ts: Date.now() });
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(list.slice(0, 30)));
+      renderSidebarLists(sidebarSearch.value);
+    }
+
+    function renderSidebarLists(filter = '') {
+      const qFilter = filter.trim().toLowerCase();
+      const filteredHistory = getHistory().filter(h => h.q.toLowerCase().includes(qFilter));
+
+      historyListEl.innerHTML = filteredHistory.length
+        ? filteredHistory.map((item, idx) => `
+            <div class="group flex items-center gap-1 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800 pr-1">
+              <button type="button" data-idx="${idx}" class="sidebar-hist-item flex-1 text-left px-2.5 py-2 text-xs text-zinc-800 dark:text-zinc-200 truncate">
+                ${item.q}
+              </button>
+              <button type="button" data-del="${idx}" title="Hapus" class="opacity-0 group-hover:opacity-100 p-1 text-zinc-400 hover:text-red-600 text-xs transition">&times;</button>
+            </div>
+          `).join('')
+        : `<p class="px-2.5 py-1 text-[11px] text-zinc-400">Belum ada riwayat.</p>`;
+
+      historyListEl.querySelectorAll('.sidebar-hist-item').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const item = filteredHistory[Number(btn.dataset.idx)];
+          if (!item) return;
+          if (window.innerWidth < 1024) btnToggleSidebar.click();
+          appendUserBubble(item.q);
+          const card = appendAiBubbleLoading();
+          card.querySelector('.ai-body').innerHTML = DOMPurify.sanitize(marked.parse(item.a));
+          card.querySelector('.ai-actions').classList.remove('hidden');
+          scrollToBottom();
+        });
+      });
+
+      historyListEl.querySelectorAll('[data-del]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const target = filteredHistory[Number(btn.dataset.del)];
+          const updated = getHistory().filter(h => h.ts !== target.ts);
+          localStorage.setItem(HISTORY_KEY, JSON.stringify(updated));
+          renderSidebarLists(sidebarSearch.value);
+        });
+      });
+    }
+
+    sidebarSearch.addEventListener('input', (e) => renderSidebarLists(e.target.value));
+    document.getElementById('btn-clear-history').addEventListener('click', () => {
+      localStorage.removeItem(HISTORY_KEY);
+      renderSidebarLists(sidebarSearch.value);
+    });
+    renderSidebarLists();
+
+    // Klik 4 kartu "Sering Ditanyakan" di tengah
+    document.querySelectorAll('.quick-prompt').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const promptText = btn.querySelector('.prompt-text').textContent.trim();
+        kirimPertanyaan(promptText);
+      });
+    });
+
+    // Panggil saveHistoryItem(text, teks) di dalam kirimPertanyaan() tepat setelah response r.ok diterima!
+
+    // ==========================================
+    // C. LIVE SPEECH-TO-TEXT (KATA IKUT TERKETIK)
+    // ==========================================
+    if ('SpeechRecognition' in window || 'webkitSpeechRecognition' in window) {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      const recognition = new SpeechRecognition();
+      recognition.lang = 'id-ID';
+      recognition.interimResults = true; // Kata muncul real-time saat bicara
+      recognition.continuous = false;
+
+      let finalTranscript = '';
+
+      startRecording.onclick = () => {
+        if ('speechSynthesis' in window) speechSynthesis.cancel();
+        if (mendengar) {
+          recognition.stop();
+          return;
+        }
+        finalTranscript = '';
+        try { recognition.start(); } catch (e) {}
+      };
+
+      cancelRecording.onclick = () => {
+        finalTranscript = '';
+        recognition.abort();
+        setMicUI(false);
+        voiceStatus.classList.add('hidden');
+      };
+
+      recognition.onstart = () => setMicUI(true);
+
+      recognition.onresult = (event) => {
+        let interim = '';
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const transcript = event.results[i][0].transcript;
+          if (event.results[i].isFinal) {
+            finalTranscript += transcript;
+          } else {
+            interim += transcript;
+          }
+        }
+        // Tampilkan kata yang diucapkan langsung ke dalam kotak ketik
+        inputTanya.value = (finalTranscript + interim).slice(0, 500);
+        autoResizeTextarea();
+      };
+
+      recognition.onend = () => {
+        setMicUI(false);
+        voiceStatus.classList.add('hidden');
+        const teksSuara = inputTanya.value.trim();
+        if (teksSuara && !sedangMemproses) {
+          inputTanya.value = '';
+          autoResizeTextarea();
+          kirimPertanyaan(teksSuara);
+        }
+      };
+
+      recognition.onerror = (event) => {
+        setMicUI(false);
+        voiceStatus.classList.remove('hidden');
+        voiceStatusText.textContent = event.error === 'not-allowed'
+          ? 'Izin mikrofon ditolak browser.'
+          : `Input suara gagal (${event.error}).`;
+      };
+    }
+  </script>
 </body>
 </html>

@@ -1,4 +1,5 @@
 import datetime
+import json
 from collections import defaultdict
 from types import SimpleNamespace
 from flask import Blueprint, render_template, url_for, abort, request
@@ -8,6 +9,7 @@ from peewee import DoesNotExist, fn
 from app.models import Pos, RDaily, ManualDaily, PosMap, VENDORS, Notes
 from app.forms import NoteForm
 from app import get_sampling
+from app.utils import cek_pch
 bp = Blueprint('pch', __name__, url_prefix='/pch')
 
 PCH_HIDE = (81,59,55)
@@ -260,6 +262,24 @@ def index():
             if rdailies[p.id].source == 'SB':
                 max_count = 96
             p.sehat = '{:.1f}%'.format((p.count / max_count) * 100)
+    # status alat (flag), selalu dari data hari ini
+    hari_ini = datetime.date.today().strftime('%Y-%m-%d')
+    if sampling.strftime('%Y-%m-%d') == hari_ini:
+        rd_now = rdailies
+    else:
+        rd_now = dict([(r.pos_id, r) for r in RDaily.select().where(
+            RDaily.pos.in_(list([p.id for p in pchs])), RDaily.sampling == hari_ini)])
+    now = datetime.datetime.now()
+    for p in pchs:
+        rd = rd_now.get(p.id)
+        if rd is None:
+            p.flags = ['tanpa_data']
+            continue
+        try:
+            p.flags = cek_pch(json.loads(rd.raw), rd.source, now)
+        except Exception as e:
+            print(f'Error flags PCH {p.id}: {e}')
+            p.flags = []
     kabs = set([p.kabupaten for p in pchs])
     wils = {}
     for k in kabs:

@@ -6,6 +6,7 @@ import click
 import datetime
 import json
 import os, time
+import statistics
 
 STATE_FILE = '/tmp/ews_wa_state.json'
 
@@ -373,9 +374,12 @@ def register(app):
             resp = requests.get(url)
 
             # WA msg (plain text)
-            msg_wa = '*PERINGATAN HUJAN*\nBBWS Citanduy\n{}\n\n'.format(now.strftime('%d %b %Y, %H:%M'))
+            # msg_wa = '*PERINGATAN HUJAN*\nBBWS Citanduy\n{}\n\n'.format(now.strftime('%d %b %Y, %H:%M'))
+            # for i, d in enumerate(rain_list):
+            #     msg_wa += '{}. {}: {:.0f} mm ({} menit)\n'.format(i+1, d['pos'], d['rain'], int(d['duration']/60))
+            msg_wa = '*PERINGATAN HUJAN*\nBBWS Citanduy\n{}\n\nHujan dalam 60 menit terakhir:\n'.format(now.strftime('%d %b %Y, %H:%M'))
             for i, d in enumerate(rain_list):
-                msg_wa += '{}. {}: {:.0f} mm ({} menit)\n'.format(i+1, d['pos'], d['rain'], int(d['duration']/60))
+                msg_wa += '{}. {}: {:.0f} mm\n'.format(i+1, d['pos'], d['rain'])
             msg_wa += '\nPeta EWS:\nsihka.bbwscitanduy.id/ews'
             msg_wa += '\n\nAkumulasi hujan harian:\nsihka.bbwscitanduy.id/map/hujan'
             if kirim_wa:
@@ -385,7 +389,9 @@ def register(app):
 
     @app.cli.command('ews-wlevel')
     def ews_wlevel(now=datetime.datetime.now()):
-        warning_list = [w for w in get_warning_wlevel() if w['status'] != 'normal' and w['pos']['nama'] not in EWS_SKIP_POS]
+        warning_list = [w for w in get_warning_wlevel()
+            if w['status'] in ('siaga kuning', 'siaga merah')
+            and w['pos']['nama'] not in EWS_SKIP_POS]
         if not warning_list:
             should_send('tma', {})   # bersihkan state
             click.echo('Tidak ada TMA siaga.')

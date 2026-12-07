@@ -11,6 +11,7 @@ from functools import reduce
 
 from app.models import Pos, ManualDaily, RDaily, PosMap, VENDORS, Notes, LengkungDebit
 from app.forms import NoteForm
+from app.utils import cek_anomali, cek_baterai, tma_seri
 from app import get_sampling
 bp = Blueprint('pda', __name__, url_prefix='/pda')
 
@@ -435,6 +436,26 @@ def index():
                         p.debit = None
             except Exception as e:
                 print(f'Error processing PDA {p.id}: {str(e)}')
+    # status alat (flag), selalu dari data hari ini
+    hari_ini = datetime.date.today().strftime('%Y-%m-%d')
+    if sampling.strftime('%Y-%m-%d') == hari_ini:
+        rd_now = rdailies
+    else:
+        rd_now = dict([(r.pos_id, r) for r in RDaily.select().where(RDaily.sampling == hari_ini)])
+    now = datetime.datetime.now()
+    for p in pdas:
+        rd = rd_now.get(p.id)
+        if rd is None:
+            p.flags = ['tanpa_data']
+            continue
+        try:
+            raw_all = json.loads(rd.raw)
+            p.flags = cek_anomali(tma_seri(raw_all, rd.source), now, p.sm)
+            if cek_baterai(raw_all, rd.source):
+                p.flags.append('baterai_lemah')
+        except Exception as e:
+            print(f'Error flags PDA {p.id}: {e}')
+            p.flags = []
     sungai = set([p.sungai for p in pdas])
     ruas = {}
     for s in sungai:

@@ -3,6 +3,8 @@ import re
 import json
 import datetime
 import random
+import datetime
+import statistics
 from peewee import DoesNotExist, fn
 from flask import jsonify
 
@@ -326,3 +328,71 @@ if __name__ == '__main__':
     # Extract date range
     #date_range = extract_date_range(user_request)
     #print(f"Date range: {date_range}")
+
+
+LONJAKAN_CM = 100
+
+def cek_anomali(seri, now, sm=None):
+    """seri: [(iso_sampling, cm)] urut waktu. Return list flag."""
+    if not seri:
+        return ['tanpa_data']
+    flags = []
+    usia = (now - datetime.datetime.fromisoformat(seri[-1][0])).total_seconds() / 60
+    if usia > 120:
+        flags.append('offline')
+    elif usia > 30:
+        flags.append('terlambat')
+    v = [x for _, x in seri[-12:]]
+    if v[-1] < -300 or (sm and v[-1] > 3 * sm):
+        flags.append('di_luar_rentang')
+    if len(v) >= 6:
+        if all(x == 0 for x in v):
+            flags.append('nol_terus')
+        base = statistics.median(v[:-1])
+        if abs(v[-1] - base) > LONJAKAN_CM and abs(v[-2] - base) <= LONJAKAN_CM:
+            flags.append('lonjakan')
+    return flags
+
+def cek_baterai(raw, source):
+    """True kalau pembacaan terakhir yang punya battery tergolong lemah (PDA)."""
+    for row in reversed(raw):
+        try:
+            b = float(row['battery'])
+        except (KeyError, TypeError, ValueError):
+            continue
+        if source == 'SC':
+            return 2.5 <= b < 3.6    # volt satu sel
+        return 5 <= b < 11.5         # SA/SB: aki 12 V
+    return False
+
+def tma_seri(raw, source):
+    """[(sampling, cm)] dari raw RDaily. SC/SB dalam meter (x100), SA sudah cm."""
+    k = 100 if source in ('SC', 'SB') else 1
+    out = []
+    for row in raw:
+        try:
+            out.append((row['sampling'], float(row['wlevel']) * k))
+        except (KeyError, TypeError, ValueError):
+            continue
+    return out
+
+def cek_pch(raw, source, now):
+    """Flag alat pos hujan: offline/terlambat dan baterai lemah."""
+    if not raw:
+        return ['tanpa_data']
+    flags = []
+    usia = (now - datetime.datetime.fromisoformat(raw[-1]['sampling'])).total_seconds() / 60
+    if usia > 120:
+        flags.append('offline')
+    elif usia > 30:
+        flags.append('terlambat')
+    for row in reversed(raw):
+        try:
+            b = float(row['battery'])
+        except (KeyError, TypeError, ValueError):
+            continue
+        # SC PCH dalam persen (255 = sentinel, otomatis lolos); SA/SB aki 12 V
+        if (source == 'SC' and b < 30) or (source != 'SC' and 5 <= b < 11.5):
+            flags.append('baterai_lemah')
+        break
+    return flags

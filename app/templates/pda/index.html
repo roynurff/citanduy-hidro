@@ -3,6 +3,7 @@
 {% block title %}Data Muka Air Terbaru Seluruh Pos BBWS Citanduy{% endblock %}
 
 {% block content %}
+{% from '_flags.html' import flag_badges %}
 <h2 class="border-start border-5 border-danger ps-2 fw-lighter">Data Muka Air (<b>{{ ctx.pdas|length}}</b>)</h2>
 
 <div class="row">
@@ -12,10 +13,18 @@
             {% if ctx.sampling_ %}<a class="btn btn-outline-primary ms-5" href="?s={{ ctx.sampling_.strftime('%Y-%m-%d')}}">{{ ctx.sampling_.strftime('%d')}}</a>
             {% else %}<button class="btn btn-outline-secondary ms-5">-</button>{% endif %}</span>
         </div>
-        <small class="text-secondary">satuan Centimeter (cm)<small class="ms-3"> <span class="dot-sa"></span> Arindo, <span class="dot-sb"></span> Komtronik, <span class="dot-sc"></span> Luwes</small>
-        <small class="ms-2">Orde Sungai: <i class="ms-1 me-1 dot dot-orde-1"></i> 1, <i class="ms-2 me-1 dot dot-orde-2"></i> 2, <i class="ms-2 me-1 dot dot-orde-3"></i> 3</small> 
-        <small class="ms-2">Siaga Sungai: <i class="ms-1 me-1 dot" style="border-radius: unset; background-color: rgb(32, 255, 32)"></i> Hijau, <i class="ms-2 me-1 dot" style="border-radius: unset; background-color: rgb(214,193,54)"></i> Kuning, <i class="ms-2 me-1 dot" style="border-radius: unset; background-color: rgb(255, 32, 32)"></i> Merah</small>
+        <div class="mt-1"><small>Status alat saat ini:
+        <i class="bi bi-wifi-off text-danger"></i> offline,
+        <i class="bi bi-clock-history text-warning"></i> terlambat,
+        <i class="bi bi-graph-up-arrow text-warning"></i> lonjakan,
+        <i class="bi bi-dash-circle text-secondary"></i> nol terus,
+        <i class="bi bi-exclamation-triangle text-danger"></i> di luar rentang,
+        <i class="bi bi-battery-half text-warning"></i> baterai lemah</small></div>
         <div class="table-responsive">
+            
+        <div class="mt-1"><small class="text-secondary">Satuan Centimeter (cm)<small class="ms-3"> <span class="dot-sa"></span> Arindo, <span class="dot-sb"></span> Komtronik, <span class="dot-sc"></span> Luwes</small>
+        <small class="ms-2">Orde Sungai: <i class="ms-1 me-1 dot dot-orde-1"></i> 1, <i class="ms-2 me-1 dot dot-orde-2"></i> 2, <i class="ms-2 me-1 dot dot-orde-3"></i> 3</small> 
+        <small class="ms-2">Siaga Sungai: <i class="ms-1 me-1 dot" style="border-radius: unset; background-color: rgb(32, 255, 32)"></i> Hijau, <i class="ms-2 me-1 dot" style="border-radius: unset; background-color: rgb(214,193,54)"></i> Kuning, <i class="ms-2 me-1 dot" style="border-radius: unset; background-color: rgb(255, 32, 32)"></i> Merah</small></div>
             <table class="table table-striped table-hover table-bordered">
                 <thead>
                     <tr>
@@ -41,7 +50,7 @@
                 <tbody class="table-group-divider">
                 {% for p in ctx.pdas %}
                 <tr>
-                    <td><a href="/pda/{{ p.id }}/{{ ctx.sampling.strftime('%Y/%m')}}">{{ p.nama }}</a> {% if p.elevasi %}{% endif %}
+                    <td><a href="/pda/{{ p.id }}/{{ ctx.sampling.strftime('%Y/%m')}}">{{ p.nama }}</a>{{ flag_badges(p.flags) }} {% if p.elevasi %}{% endif %}
                         <div>
                             {% if p.sh %}<span data-sh="{{ p.sh|int }}" style="font-size:8pt;border-radius: 10%; padding: 2px; background-color: rgb(32, 255, 32);">{{ p.sh|int }}</span>{% endif %}
                             {% if p.sk %}<span data-sk="{{ p.sk|int }}" style="font-size:8pt;border-radius: 10%; padding: 2px; background-color: rgb(214, 193, 54);">{{ p.sk|int }}</span>{% endif %}

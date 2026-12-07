@@ -21,9 +21,9 @@
         {% for kab in ctx.kabs %}
         <span  id="{{ kab }}"></span>
         <h3 class="fw-normal mt-4">{{ kab|title }} <span class="fw-lighter">({{ctx.wilayah[kab.title()]|length }})</span></h3>
-        <div class="mt-1"><small>Status alat saat ini: <i class="bi bi-wifi-off text-danger"></i> offline, <i class="bi bi-clock-history text-warning"></i> terlambat, <i class="bi bi-question-circle text-secondary"></i> tanpa data, <i class="bi bi-battery-half text-warning"></i> baterai lemah</small></div>
+        <div class="mt-1"><small class="ms-3">Status alat saat ini: <i class="bi bi-wifi-off text-danger"></i> offline, <i class="bi bi-clock-history text-warning"></i> terlambat, <i class="bi bi-question-circle text-secondary"></i> tanpa data, <i class="bi bi-battery-half text-warning"></i> baterai lemah</small></div>
 
-        <div class="mt-1"><small class="text-secondary">Satuan Milimeter (mm)</small><small class="ms-3"><span class="dot-sa"></span> Arindo <span class="ms-2 dot-sb"></span> Komtronik <span class="ms-2 dot-sc"></span> Luwes</small></div>
+        <div class="mt-1"></div><small class="text-secondary">satuan Milimeter (mm)</small><small class="ms-3"><span class="dot-sa"></span> Arindo <span class="ms-2 dot-sb"></span> Komtronik <span class="ms-2 dot-sc"></span> Luwes</small></div>
         <table class="table table-striped table-bordered table-hover">
             <thead>
                 <tr class="bg-secondary">
@@ -49,6 +49,13 @@
         {% for p in ctx.wilayah[kab.title()] %}
         <tr>
             <td><a href="/pch/{{ p.id }}" class="ms-3 text-decoration-none">{{ p.nama.replace('PCH ', '') }}</a>{{ flag_badges(p.flags) }}</td>
+            <td class="text-end"><span class="ch">{{ p.m_ch }}</span></td>
+            <td class="text-end"><span class="ch">{{ p.ch }}</span></td>
+            <td class="text-end"><span class="mt-2 float-start dot-{{ p.source|lower }}"></span> {{ p.sehat }}</td>
+            <td class="text-end">{{ p.pagi }}</td>
+            <td class="text-end">{{ p.siang }}</td>
+            <td class="text-end">{{ p.malam }}</td>
+            <td class="text-end">{{ p.dini }}</td>
         </tr>
         {% endfor %}
             </tbody>

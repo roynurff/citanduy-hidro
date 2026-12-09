@@ -179,6 +179,7 @@
 
         // --- Daftar Layer GeoJSON yang akan dimuat ---
         const geoJsonLayers = {}; // Objek untuk menyimpan referensi layer setelah dimuat
+        const getJson = r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); };
 
         function popupHtml({judul, warna = '#555', nama, sub = '', nilai = '', satuan = '', baris = [], foot = ''}) {
             return `<div style="padding:6px; min-width:220px; font-size:12px; color:#333;">
@@ -465,19 +466,20 @@
                     geojson = window.administratif;
                     processedGeoJSON = geojson;
                 } else {
-                    // Cek apakah data untuk path ini sudah di-fetch
-                    if (fetchedGeoJSONData[layerDef.path]) {
-                        geojson = fetchedGeoJSONData[layerDef.path];
-                    } else {
-                        // Jika belum, fetch data dan simpan
-                        const res = await fetch(layerDef.path);
-                        if (!res.ok) {
-                            throw new Error(`Failed to load ${layerDef.path}: ${res.statusText}`);
-                        }
-                        const rawData = await res.json();
-                        fetchedGeoJSONData[layerDef.path] = rawData; // Simpan data yang di-fetch
-                        geojson = rawData;
+                    // Cache promise supaya path yang sama tidak di-fetch paralel
+                    if (!fetchedGeoJSONData[layerDef.path]) {
+                        fetchedGeoJSONData[layerDef.path] = fetch(layerDef.path)
+                            .then(res => {
+                                if (!res.ok) throw new Error(`Failed to load ${layerDef.path}: ${res.statusText}`);
+                                return res.json();
+                            })
+                            .catch(err => {
+                                delete fetchedGeoJSONData[layerDef.path];   // jangan cache kegagalan (misal 429)
+                                throw err;
+                            });
                     }
+                    geojson = await fetchedGeoJSONData[layerDef.path];
+
                     // Jika ini adalah JSON list, konversi ke GeoJSON FeatureCollection
                     if (layerDef.type === 'json-list') {
                         processedGeoJSON = convertJsonListToGeoJSON(geojson);
@@ -723,11 +725,11 @@
 
         // Load geojson riwayat banjir sekali saat startup
         Promise.all([
-            fetch('/static/js/Riwayat_Banjir_fixed.geojson').then(r => r.json()),
-            fetch('/static/js/pda_pch_mapping.json').then(r => r.json()),
+            fetch('/static/js/Riwayat_Banjir_fixed.geojson').then(getJson),
+            fetch('/static/js/pda_pch_mapping.json').then(getJson),
             // IS_DEV ? Promise.resolve(MOCK_RAIN_API) : 
-            fetch('/api/rain').then(r => r.json()),
-            fetch('/static/PolygonThiessenUpdateNov2025.json.geojson').then(r => r.json())
+            fetch('/api/rain').then(getJson),
+            fetch('/static/PolygonThiessenUpdateNov2025.json.geojson').then(getJson)
         ]).then(([banjir, mapping, rain, thiessen]) => {
             riwayatBanjirData = banjir;
             pdaPchMapping = mapping;
@@ -1090,7 +1092,7 @@
                 //     updateThiessenRain();
                 // } else {
                 fetch('/api/rain')
-                    .then(r => r.json())
+                    .then(getJson)
                     .then(data => {
                         rainApiData = data.items || data;
                         // renderThiessen();
@@ -1113,6 +1115,7 @@
                 fetch('/ews?rain=1')
                     .then(r => {
                         if (IS_DEV && !r.ok) return Promise.resolve(MOCK_RAIN_API);
+                        if (!r.ok) throw new Error('HTTP ' + r.status);
                         return r.json();
                     })
                     .then(data => {
@@ -1174,6 +1177,7 @@
                     // .then(response => response.json())
                     .then(r => {
                         if (IS_DEV && !r.ok) return Promise.resolve(MOCK_WLEVEL); // paksa mock dulu
+                        if (!r.ok) throw new Error('HTTP ' + r.status);
                         return r.json();
                     })
                     .then(data => {

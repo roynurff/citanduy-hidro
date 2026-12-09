@@ -33,7 +33,7 @@ cache = Cache(config={'CACHE_TYPE': 'SimpleCache'})
 
 limiter = Limiter(
     key_func=get_remote_address,
-    default_limits=["1440 per day", "60 per hour"],
+    default_limits=["7200 per day", "300 per hour"],
     storage_uri="memory://",
 )
 
@@ -246,6 +246,7 @@ def create_app():
             return None
     
     @app.route('/ews')
+    @limiter.limit('120 per minute')
     def ews():
         '''Endpoint untuk EWS, hanya untuk testing'''
         if request.args.get('format', 'html') == 'json':

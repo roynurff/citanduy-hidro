@@ -32,3 +32,8 @@ DATABASE = {
     'max_connections': 32,
     'stale_timeout': 600,
 }
+
+TMA_OFFSET_CM = {
+    k.strip(): float(v)
+    for k, v in (x.rsplit(':', 1) for x in (environ.get('TMA_OFFSET_CM') or '').split(',') if ':' in x)
+}

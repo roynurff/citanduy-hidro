@@ -69,6 +69,10 @@ def get_warning_wlevel(now: Optional[datetime.datetime] = None) -> list:
         if not wlevels:
             continue
         flags = cek_anomali(wlevels, now, pos.sm)
+        from app.config import TMA_OFFSET_CM
+        off = TMA_OFFSET_CM.get(pos.nama, 0)
+        if off:
+            wlevels = [(t, v - off) for t, v in wlevels]
         if cek_baterai(raw, r.source):
             flags.append('baterai_lemah')
         ref = statistics.median(v for _, v in wlevels[-3:])

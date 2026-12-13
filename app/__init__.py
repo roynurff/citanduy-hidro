@@ -174,18 +174,22 @@ def get_delayed_device() -> list:
     
     return device_list
 
-def get_sampling(s: str="") -> list:
+def get_sampling(s: str = "") -> tuple:
+    # Hari hidrologi: 07:00 - 07:00. Sebelum jam 07:00 masih ikut hari sebelumnya.
+    hydro_today = (datetime.datetime.now() - datetime.timedelta(hours=7)).date()
+
     try:
         sampling = datetime.datetime.strptime(s, '%Y-%m-%d')
         _sampling = sampling - datetime.timedelta(days=1)
         sampling_ = sampling + datetime.timedelta(days=1)
-    except:
-        sampling = datetime.datetime.now()
+    except (ValueError, TypeError):
+        sampling = datetime.datetime.combine(hydro_today, datetime.time.min)
         _sampling = sampling - datetime.timedelta(days=1)
         sampling_ = None
-    if sampling.date() >= datetime.date.today():
+
+    if sampling.date() >= hydro_today:
         sampling_ = None
-    
+
     return (_sampling, sampling, sampling_)
 
 login_manager = LoginManager()

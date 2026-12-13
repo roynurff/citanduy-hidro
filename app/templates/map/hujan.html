@@ -55,6 +55,17 @@
     .mode-switch button.active {
       background: #0074D9;
       color: white;
+
+    .date-ctl {
+      background: white; padding: 6px 8px; border-radius: 8px;
+      box-shadow: 0 1px 5px rgba(0,0,0,.4);
+      display: flex; align-items: center; gap: 6px; font-size: 13px;
+    }
+    .date-ctl input { font-size: 13px; padding: 2px 4px; }
+    .date-ctl button {
+      border: none; background: #eee; padding: 4px 8px;
+      border-radius: 6px; cursor: pointer; font-weight: 600;
+    }
     }
   </style>
 </head>
@@ -81,6 +92,9 @@
     // ===== GLOBAL STATE =====
     let rainMin = 0;
     let rainMax = 100;
+
+    let samplingParam = new URLSearchParams(window.location.search).get('s');
+    let dateInput = null;
 
     let thiessenData = null;
     let thiessenLayer = null;
@@ -415,16 +429,18 @@
 
     // ===== DATA FETCHING =====
     async function fetchRainData() {
-      const params = new URLSearchParams(window.location.search);
-      const sampling = params.get('s');
-      const url = '/api/rain' + (sampling ? `?s=${sampling}` : '');
-      
+      const url = '/api/rain' + (samplingParam ? `?s=${encodeURIComponent(samplingParam)}` : '');
       const response = await fetch(url);
-      if (!response.ok) {
-        throw new Error('Failed to fetch rain data');
-      }
-      
+      if (!response.ok) throw new Error('Failed to fetch rain data');
       return await response.json();
+    }
+
+    async function reloadData() {
+      try {
+        applyRainData(await fetchRainData());
+      } catch (e) {
+        console.error('Reload error:', e);
+      }
     }
 
     function processRainData(data) {
@@ -458,6 +474,7 @@
     }
 
     function applyRainData(data) {
+      if (dateInput && data.meta?.sampling) dateInput.value = data.meta.sampling;
       const stations = processRainData(data);
       
       // Update IDW layer
@@ -516,6 +533,34 @@
         return div;
       };
       modeCtl.addTo(map);
+
+      const dateCtl = L.control({ position: 'topleft' });
+      dateCtl.onAdd = function () {
+        const div = L.DomUtil.create('div', 'date-ctl');
+        div.innerHTML = `
+          <label>Tanggal:</label>
+          <input type="date" id="rain-date">
+          <button id="rain-date-reset">Hari ini</button>`;
+        L.DomEvent.disableClickPropagation(div);
+
+        dateInput = div.querySelector('#rain-date');
+        dateInput.value = samplingParam || '';
+
+        dateInput.addEventListener('change', () => {
+          if (!dateInput.value) return;
+          samplingParam = dateInput.value;
+          history.replaceState(null, '', `?s=${samplingParam}`);
+          reloadData();
+        });
+
+        div.querySelector('#rain-date-reset').addEventListener('click', () => {
+          samplingParam = null;
+          history.replaceState(null, '', window.location.pathname);
+          reloadData();
+        });
+        return div;
+      };
+      dateCtl.addTo(map);
 
       // Basemap + toggle pos hujan
       L.control.layers(

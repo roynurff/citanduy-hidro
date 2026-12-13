@@ -287,7 +287,7 @@ def _format_pos_data(p):
     
 @bp.route('/rain')
 @limiter.limit("15 per minute")
-@cache.cached(timeout=300) # Cache for 5 minutes saving
+@cache.cached(timeout=300, query_string=True) # Cache for 5 minutes saving
 def rain():
     get_newest = request.args.get('s', None)
     (_s, s, s_) = get_sampling(request.args.get('s', None))

@@ -380,8 +380,7 @@ def register(app):
             msg_wa = '*PERINGATAN HUJAN*\nBBWS Citanduy\n{}\n\nHujan dalam 60 menit terakhir:\n'.format(now.strftime('%d %b %Y, %H:%M'))
             for i, d in enumerate(rain_list):
                 msg_wa += '{}. {}: {:.0f} mm\n'.format(i+1, d['pos'], d['rain'])
-            msg_wa += '\nPeta EWS:\nsihka.bbwscitanduy.id/ews'
-            msg_wa += '\n\nAkumulasi hujan harian:\nsihka.bbwscitanduy.id/map/hujan'
+            msg_wa += '\nPeta EWS:\nsihka.bbwscitanduy.id'
             if kirim_wa:
                 send_wa(msg_wa)
 
@@ -429,7 +428,7 @@ def register(app):
             elif sh and wlevel >= sh:     status = 'SIAGA HIJAU'
             else:                         status = 'WASPADA'
             msg_wa += '{}. {}: {:.1f} cm ({})\n'.format(i+1, pos['nama'], wlevel, status)
-        msg_wa += '\nPeta EWS:\nsihka.bbwscitanduy.id/ews'
+        msg_wa += '\nPeta EWS:\nsihka.bbwscitanduy.id'
         LV = {'SIAGA HIJAU': 1, 'SIAGA KUNING': 2, 'SIAGA MERAH': 3}
         levels = {}
         for item in warning_list:
